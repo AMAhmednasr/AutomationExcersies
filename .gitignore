@@ -12,6 +12,10 @@ target/
 *.iws
 *.iml
 *.ipr
+test-output/
+
+
+.idea/
 
 ### Eclipse ###
 .apt_generated
