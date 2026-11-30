@@ -10,7 +10,7 @@ on:
     branches: [main]
 
   schedule:
-    - cron: '00 13 * * *'
+    - cron: '00 15 * * *'
 
   workflow_dispatch:
 
