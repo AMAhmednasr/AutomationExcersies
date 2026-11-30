@@ -3,58 +3,127 @@ name: E2E Regression
 on:
   push:
     branches: [master]
+
   pull_request:
     branches: [master]
+
   schedule:
-    - cron: '00 14 * * *'
+    - cron: '00 13 * * *'
+
   workflow_dispatch:
 
+env:
+  TARGET: "%regex[.*Test.*],com.automationexercises.tests.**.**,com.automationexercises.tests.**"
+
 jobs:
-  regression:
+
+  Chrome_Linux:
+    name: E2E Regression - Chrome Linux
     runs-on: ubuntu-latest
 
+    permissions:
+      checks: write
+
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+      - name: Checkout Code
+        uses: actions/checkout@v7
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          distribution: zulu
           java-version: '21'
-          cache: maven
 
-      - name: Install Chrome
-        uses: browser-actions/setup-chrome@v1
+      - name: Setup Maven
+        uses: stCarolas/setup-maven@v5
+        with:
+          maven-version: 3.9.11
 
-      - name: Run Maven Tests
-        run: mvn clean test
+      - name: Running Tests
+        id: tests
         continue-on-error: true
-
-      - name: Install Allure CLI
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y allure
+        run: >
+          mvn clean test
+          -Dtest="${{ env.TARGET }}"
+          -DexecutionType="LocalHeadless"
+          -DbrowserType="Chrome"
 
       - name: Generate Allure Report
         if: always()
-        run: |
-          allure generate target/allure-results \
-            --clean \
-            --output target/allure-report
+        run: mvn allure:report
 
       - name: Upload Allure Report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: allure-report
-          path: target/allure-report/
+          name: Chrome_Linux_Allure_Report
+          path: target/site/allure-maven-plugin/
           if-no-files-found: ignore
 
       - name: Upload Allure Results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: allure-results
+          name: Chrome_Linux_Allure_Results
           path: target/allure-results/
           if-no-files-found: ignore
+
+      - name: Fail Workflow if Tests Failed
+        if: steps.tests.outcome == 'failure'
+        run: exit 1
+
+
+  Edge_windows:
+    name: E2E Regression - Edge Windows
+    runs-on: windows-latest
+
+    permissions:
+      checks: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: '21'
+
+      - name: Setup Maven
+        uses: stCarolas/setup-maven@v5
+        with:
+          maven-version: 3.9.11
+
+      - name: Running Tests
+        id: tests
+        continue-on-error: true
+        run: >
+          mvn clean test
+          "-Dtest=${{ env.TARGET }}"
+          -DexecutionType="LocalHeadless"
+          -DbrowserType="Edge"
+
+      - name: Generate Allure Report
+        if: always()
+        run: mvn allure:report
+
+      - name: Upload Allure Report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Edge_Windows_Allure_Report
+          path: target/site/allure-maven-plugin/
+          if-no-files-found: ignore
+
+      - name: Upload Allure Results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Edge_Windows_Allure_Results
+          path: target/allure-results/
+          if-no-files-found: ignore
+
+      - name: Fail Workflow if Tests Failed
+        if: steps.tests.outcome == 'failure'
+        run: exit 1
