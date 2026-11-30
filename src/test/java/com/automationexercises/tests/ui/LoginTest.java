@@ -25,7 +25,7 @@ public class LoginTest extends BaseTest {
 
 
     @Description("Verify that User can login with valid data")
-    @Test
+    @Test(groups = {"smoke", "regression"})
     public void validLoginTC(){
 
 
@@ -50,13 +50,15 @@ public class LoginTest extends BaseTest {
 
 
     @Description("Verify that User can not login In Valid Email")
-    @Test
+    @Test(groups = {"smoke", "regression"})
     public void inValidLoginUsingInvalidEmailTC(){
 
+        String email = testData.getJsonData("email")
+                + TimeManager.getSimpleTimestamp() + "@gmail.com";
 
         new UserManagmentAPI().createRegisterUserAccount(
                 testData.getJsonData("name"),
-                testData.getJsonData("email") + timeStamp+ "@gmail.com",
+                email,
                 testData.getJsonData("password"),
                 testData.getJsonData("firstName"),
                 testData.getJsonData("lastName")
@@ -68,31 +70,33 @@ public class LoginTest extends BaseTest {
                 .clickOnLoginButton().verifyLoginErrorMsg(testData.getJsonData("messages.error"));
 
         new UserManagmentAPI().deleteUserAccount(
-                testData.getJsonData("email") + timeStamp+ "@gmail.com",
+                email,
                 testData.getJsonData("password")).verifyUserDeletedSuccessfuly();
     }
 
 
     @Description("Verify that User can not login In Valid Password")
-    @Test
+    @Test(groups = {"smoke", "regression"})
     public void inValidLoginUsingInvalidPasswordTC(){
 
+        String email = testData.getJsonData("email")
+                + TimeManager.getSimpleTimestamp() + "@gmail.com";
 
         new UserManagmentAPI().createRegisterUserAccount(
                 testData.getJsonData("name"),
-                testData.getJsonData("email") + timeStamp + "@gmail.com",
+                email,
                 testData.getJsonData("password"),
                 testData.getJsonData("firstName"),
                 testData.getJsonData("lastName")
         ).verifyUserCreatedSuccessfully();
 
         new SignupLoginPage(driver).navigate()
-                .enterLoginEmail(testData.getJsonData("email") + timeStamp + "@gmail.com")
+                .enterLoginEmail(email)
                 .enterLoginPassword(testData.getJsonData("password") + timeStamp)
                 .clickOnLoginButton().verifyLoginErrorMsg(testData.getJsonData("messages.error"));
 
         new UserManagmentAPI().deleteUserAccount(
-                testData.getJsonData("email") + timeStamp + "@gmail.com",
+                email,
                 testData.getJsonData("password")).verifyUserDeletedSuccessfuly();
     }
 

@@ -28,7 +28,7 @@ String timeStamp = TimeManager.getSimpleTimestamp();
 
     // Tests
     @Description("Verify that User can Sign Up with valid data")
-@Test
+    @Test(groups = {"smoke", "regression"})
 public void validSignUpTC() {
     new SignupLoginPage(driver).navigate()
             .enterSignupName(testData.getJsonData("name"))
@@ -58,7 +58,7 @@ public void validSignUpTC() {
 
 
 @Description("Verify that User can Can not Up with In Valid data")
-@Test
+@Test(groups = {"smoke", "regression"})
 public void verifyErrorMsgWhenAccountCreatedBefore(){
 
     // precondition > create a user account with API
