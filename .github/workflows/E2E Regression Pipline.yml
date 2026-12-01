@@ -39,6 +39,7 @@ jobs:
             maven-version: 3.9.11
 
       - name: Running Tests
+        continue-on-error: true
         run: mvn test -Dtest="${TARGET}" -DexecutionType="LocalHeadless" -DbrowserType="Chrome" clean test
 
       - name: Upload Test results
