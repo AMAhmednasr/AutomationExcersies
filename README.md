@@ -1,6 +1,6 @@
 # Automation Exercises – Selenium Automation Framework
 
-[![E2E Regression](https://github.com/AMAhmednasr/AutomationExcersies/actions/workflows/e2e-regression.yml/badge.svg)](https://github.com/AMAhmednasr/AutomationExcersies/actions/workflows/e2e-regression.yml)
+[![E2E Regression Pipeline](https://github.com/AMAhmednasr/AutomationExcersies/actions/workflows/E2E%20Regression%20Pipline.yml/badge.svg)](https://github.com/AMAhmednasr/AutomationExcersies/actions/workflows/E2E%20Regression%20Pipline.yml)
 
 A Java-based Test Automation Framework for automating UI and API test scenarios on the [Automation Exercise](https://automationexercise.com/) website.
 
@@ -52,9 +52,9 @@ git clone https://github.com/AMAhmednasr/AutomationExcersies.git
 
 - Navigate to `src/test/java`.
 - Open the desired test class, for example:
-  - `LoginTest`
-  - `InvoicesTest`
-  - `CheckoutTest`
+    - `LoginTest`
+    - `InvoicesTest`
+    - `CheckoutTest`
 - Right-click inside the Java file.
 - Select **Run TestClassName**.
 
