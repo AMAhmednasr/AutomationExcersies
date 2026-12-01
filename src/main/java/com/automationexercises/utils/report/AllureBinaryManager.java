@@ -1,117 +1,289 @@
-        package com.automationexercises.utils.report;
 
-        import com.automationexercises.FileUtils;
-        import com.automationexercises.utils.TerminalUtils;
-        import com.automationexercises.utils.logs.LogsManager;
-        import org.apache.commons.lang3.SystemUtils;
-        import org.jsoup.Jsoup;
+package com.automationexercises.utils.report;
 
-        import java.io.BufferedInputStream;
-        import java.io.File;
-        import java.io.OutputStream;
-        import java.net.URI;
-        import java.nio.file.Files;
-        import java.nio.file.Path;
-        import java.nio.file.Paths;
-        import java.util.zip.ZipEntry;
-        import java.util.zip.ZipInputStream;
+import com.automationexercises.utils.logs.LogsManager;
+import org.apache.commons.lang3.SystemUtils;
+import org.jsoup.Jsoup;
 
-        public class AllureBinaryManager {
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFilePermission;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
-            public static void downloadAndExtract() {
-                try {
-                    String version = LazyHolder.VERSION;
-                    Path extractionDir = AllureConstant.EXTRACTION_DIR
-                            .resolve("allure-" + version);
-                    if (Files.exists(getExcutable())) {
-                        LogsManager.info("Allure binary already exists");
-                        return;
-                    }
+public class AllureBinaryManager {
 
-                    // Give execute permission to the directory
-                    if (!FileUtils.OSUtils.getCurrentOS().equals(FileUtils.OSUtils.OS.WINDOWS)){
-                        TerminalUtils.excuteTerminalCommand("chmod", "u+x " + AllureConstant.EXTRACTION_DIR.toString());
-                    }
+    private static final int CONNECTION_TIMEOUT = 15000;
+    private static final int READ_TIMEOUT = 60000;
 
-                    Path zipPath = downloadZip();
-                    extractZip(zipPath);
+    public static void downloadAndExtract() {
 
-                    LogsManager.info("Allure binary downloaded and extracted successfully ");
+        try {
+            Path executable = getExcutable();
 
-
-                    if (!FileUtils.OSUtils.getCurrentOS().equals(FileUtils.OSUtils.OS.WINDOWS)) {
-                        TerminalUtils.excuteTerminalCommand("chmod", "u+x " + getExcutable().toString());
-                    }
-                } catch (Exception e) {
-                    LogsManager.error("Failed in downloadAndExtract: " + e.getMessage());
-                }
+            if (Files.isRegularFile(executable)) {
+                setExecutePermission(executable);
+                LogsManager.info("Allure binary already exists: " + executable);
+                return;
             }
 
-            public static Path getExcutable() {
-                String version = LazyHolder.VERSION;
+            Files.createDirectories(AllureConstant.EXTRACTION_DIR);
 
-                Path binaryPath = AllureConstant.EXTRACTION_DIR
-                        .resolve("allure-" + version)
-                        .resolve("bin")
-                        .resolve("allure");
+            Path zipPath = downloadZip();
 
-                return SystemUtils.IS_OS_WINDOWS
-                        ? binaryPath.resolveSibling("allure.bat")
-                        : binaryPath;
+            extractZip(zipPath);
+
+            if (!Files.isRegularFile(executable)) {
+                throw new IOException(
+                        "Allure executable was not found: " + executable
+                );
             }
 
+            setExecutePermission(executable);
 
-            private static class LazyHolder {
-                static final String VERSION = resolveVersion();
+            LogsManager.info(
+                    "Allure downloaded and configured successfully: " + executable
+            );
 
-                private static String resolveVersion() {
-                    try {
-                        String url = Jsoup.connect("https://github.com/allure-framework/allure2/releases/latest")
-                                .followRedirects(true).execute().url().toString();
-                        return url.split("/tag/")[1];
-                    } catch (Exception e) {
-                        throw new IllegalStateException("Failed to resolve Allure version from GitHub releases: " + e.getMessage(), e);
-                    }
-                }
-            }
+        } catch (Exception e) {
 
-            // download ZIP file for Allure
-            private static Path downloadZip() {
-                try {
-                    String url = STR."\{AllureConstant.ALLURE_ZIP_BASE_URL}\{LazyHolder.VERSION}/allure-commandline-\{LazyHolder.VERSION}.zip";
-                    Path zipFile = Paths.get(AllureConstant.EXTRACTION_DIR.toString(), "Alure-" + LazyHolder.VERSION + ".zip");
+            LogsManager.error(
+                    "Failed to prepare Allure: " + e.getMessage()
+            );
 
-                    if (!Files.exists(zipFile)) {
-                        Files.createDirectories(AllureConstant.EXTRACTION_DIR);
-                        try (BufferedInputStream in = new BufferedInputStream(new URI(url).toURL().openStream());
-                             OutputStream out = Files.newOutputStream(zipFile)) {
-                            in.transferTo(out);
-                        } catch (Exception e) {
-                            LogsManager.error("Invalid URL or failed to download Allure binary: " + e.getMessage());
-                        }
-                    }
-                    return zipFile;
-                } catch (Exception e) {
-                    LogsManager.error("Failed to download Allure binary: " + e.getMessage());
-                    return Paths.get("");
-                }
-            }
+            throw new IllegalStateException(
+                    "Could not prepare Allure executable", e
+            );
+        }
+    }
 
-            // Extract ZIP file for Allure
-            private static void extractZip(Path zipPath) {
-                try (ZipInputStream zipInputStream = new ZipInputStream(Files.newInputStream(zipPath))) {
-                    ZipEntry entry;
-                    while ((entry = zipInputStream.getNextEntry()) != null) {
-                        Path filePath = Paths.get(AllureConstant.EXTRACTION_DIR.toString(), File.separator, entry.getName());
-                        if (entry.isDirectory()) {
-                            Files.createDirectories(filePath);
-                        } else {
-                            Files.createDirectories(filePath.getParent());
-                            Files.copy(zipInputStream, filePath);
-                        }
-                    }
-                } catch (Exception e) {
-                    LogsManager.error("Failed to extract Allure binary: " + e.getMessage());
-                }
+    public static Path getExcutable() {
+
+        String version = LazyHolder.VERSION;
+
+        Path binaryPath = AllureConstant.EXTRACTION_DIR
+                .resolve("allure-" + version)
+                .resolve("bin")
+                .resolve("allure");
+
+        return SystemUtils.IS_OS_WINDOWS
+                ? binaryPath.resolveSibling("allure.bat")
+                : binaryPath;
+    }
+
+    private static void setExecutePermission(Path executable)
+            throws IOException {
+
+        if (SystemUtils.IS_OS_WINDOWS) {
+            return;
+        }
+
+        try {
+
+            Set<PosixFilePermission> permissions =
+                    Files.getPosixFilePermissions(executable);
+
+            permissions.add(PosixFilePermission.OWNER_EXECUTE);
+            permissions.add(PosixFilePermission.GROUP_EXECUTE);
+            permissions.add(PosixFilePermission.OTHERS_EXECUTE);
+
+            Files.setPosixFilePermissions(executable, permissions);
+
+        } catch (UnsupportedOperationException e) {
+
+            if (!executable.toFile().setExecutable(true, false)) {
+                throw new IOException(
+                        "Could not set execute permission: " + executable, e
+                );
             }
         }
+
+        if (!Files.isExecutable(executable)) {
+            throw new IOException(
+                    "Allure file is not executable: " + executable
+            );
+        }
+
+        LogsManager.info("Allure execute permission configured");
+    }
+
+    private static class LazyHolder {
+
+        static final String VERSION = resolveVersion();
+
+        private static String resolveVersion() {
+
+            try {
+
+                String url = Jsoup.connect(
+                                "https://github.com/allure-framework/allure2/releases/latest"
+                        )
+                        .followRedirects(true)
+                        .timeout(15000)
+                        .execute()
+                        .url()
+                        .toString();
+
+                String marker = "/tag/";
+
+                int index = url.lastIndexOf(marker);
+
+                if (index == -1) {
+                    throw new IOException(
+                            "Could not find Allure version in URL: " + url
+                    );
+                }
+
+                String version = url.substring(index + marker.length());
+
+                if (version.isBlank()) {
+                    throw new IOException("Allure version is empty");
+                }
+
+                LogsManager.info("Resolved Allure version: " + version);
+
+                return version;
+
+            } catch (Exception e) {
+
+                throw new IllegalStateException(
+                        "Failed to resolve Allure version: " + e.getMessage(), e
+                );
+            }
+        }
+    }
+
+    private static Path downloadZip() throws IOException {
+
+        String version = LazyHolder.VERSION;
+
+        String url = AllureConstant.ALLURE_ZIP_BASE_URL
+                + version
+                + "/allure-commandline-"
+                + version
+                + ".zip";
+
+        Path zipFile = AllureConstant.EXTRACTION_DIR
+                .resolve("Allure-" + version + ".zip");
+
+        Path tempFile = zipFile.resolveSibling(
+                zipFile.getFileName() + ".part"
+        );
+
+        Files.createDirectories(AllureConstant.EXTRACTION_DIR);
+
+        if (Files.isRegularFile(zipFile) && Files.size(zipFile) > 0) {
+            return zipFile;
+        }
+
+        Files.deleteIfExists(tempFile);
+
+        LogsManager.info("Downloading Allure: " + url);
+
+        HttpURLConnection connection = null;
+
+        try {
+
+            connection = (HttpURLConnection)
+                    new URL(url).openConnection();
+
+            connection.setConnectTimeout(CONNECTION_TIMEOUT);
+            connection.setReadTimeout(READ_TIMEOUT);
+            connection.setInstanceFollowRedirects(true);
+            connection.setRequestMethod("GET");
+
+            int responseCode = connection.getResponseCode();
+
+            if (responseCode != HttpURLConnection.HTTP_OK) {
+                throw new IOException(
+                        "Allure download failed. HTTP status: " + responseCode
+                );
+            }
+
+            try (var inputStream = connection.getInputStream()) {
+                Files.copy(inputStream, tempFile);
+            }
+
+            if (Files.size(tempFile) == 0) {
+                throw new IOException("Downloaded Allure ZIP is empty");
+            }
+
+            Files.move(
+                    tempFile,
+                    zipFile,
+                    StandardCopyOption.REPLACE_EXISTING
+            );
+
+            LogsManager.info("Allure ZIP downloaded successfully");
+
+            return zipFile;
+
+        } finally {
+
+            if (connection != null) {
+                connection.disconnect();
+            }
+
+            Files.deleteIfExists(tempFile);
+        }
+    }
+
+    private static void extractZip(Path zipPath) throws IOException {
+
+        if (!Files.isRegularFile(zipPath) || Files.size(zipPath) == 0) {
+            throw new IOException("Invalid or empty Allure ZIP: " + zipPath);
+        }
+
+        Path extractionRoot = AllureConstant.EXTRACTION_DIR
+                .toAbsolutePath()
+                .normalize();
+
+        Files.createDirectories(extractionRoot);
+
+        LogsManager.info("Extracting Allure ZIP: " + zipPath);
+
+        try (ZipInputStream zipInputStream =
+                     new ZipInputStream(Files.newInputStream(zipPath))) {
+
+            ZipEntry entry;
+
+            while ((entry = zipInputStream.getNextEntry()) != null) {
+
+                Path filePath = extractionRoot
+                        .resolve(entry.getName())
+                        .normalize();
+
+                // Prevent Zip Slip attacks
+                if (!filePath.startsWith(extractionRoot)) {
+                    throw new IOException(
+                            "Invalid ZIP entry: " + entry.getName()
+                    );
+                }
+
+                if (entry.isDirectory()) {
+
+                    Files.createDirectories(filePath);
+
+                } else {
+
+                    Files.createDirectories(filePath.getParent());
+
+                    Files.copy(
+                            zipInputStream,
+                            filePath,
+                            StandardCopyOption.REPLACE_EXISTING
+                    );
+                }
+
+                zipInputStream.closeEntry();
+            }
+        }
+
+        LogsManager.info("Allure ZIP extracted successfully");
+    }
+}
