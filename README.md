@@ -50,13 +50,13 @@ git clone https://github.com/AMAhmednasr/AutomationExcersies.git
 
 ### 4. Run the tests
 
-- Navigate to `src/test/java`.
-- Open the desired test class, for example:
-    - `LoginTest`
-    - `InvoicesTest`
-    - `CheckoutTest`
-- Right-click inside the Java file.
-- Select **Run TestClassName**.
+Navigate to `src/test/java` and select the desired test class, for example:
+
+- `LoginTest`
+- `InvoiceTest`
+- `CheckoutTest`
+
+Right-click inside the Java file and select **Run TestClassName**.
 
 You can also execute tests using Maven:
 
@@ -77,6 +77,98 @@ mvn clean test
 - Cross-browser test execution.
 - CI/CD integration using GitHub Actions.
 - Automated dependency management using Dependabot.
+
+## Project Structure
+
+```text
+AutomationExcersies/
+│
+├── .github/
+│   ├── dependabot.yml
+│   └── workflows/
+│       └── E2E Regression Pipline.yml
+│
+├── src/
+│   ├── main/
+│   │   ├── java/com/automationexercises/
+│   │   │   ├── drivers/
+│   │   │   ├── pages/
+│   │   │   │   └── components/
+│   │   │   ├── utils/
+│   │   │   │   ├── actions/
+│   │   │   │   ├── dataReader/
+│   │   │   │   ├── logs/
+│   │   │   │   └── report/
+│   │   │   ├── apis/
+│   │   │   ├── validation/
+│   │   │   ├── media/
+│   │   │   ├── listeners/
+│   │   │   └── FileUtils.java
+│   │   │
+│   │   └── resources/
+│   │       ├── allure.properties
+│   │       ├── db.properties
+│   │       ├── environment.properties
+│   │       ├── log4j2.properties
+│   │       ├── seleniumGrid.properties
+│   │       ├── video.properties
+│   │       ├── waits.properties
+│   │       └── webapp.properties
+│   │
+│   └── test/
+│       ├── java/com/automationexercises/tests/
+│       │   ├── ui/
+│       │   │   ├── CartTest.java
+│       │   │   ├── CheckoutTest.java
+│       │   │   ├── InvoiceTest.java
+│       │   │   ├── LoginTest.java
+│       │   │   ├── PaymentTest.java
+│       │   │   ├── productDetailsTest.java
+│       │   │   ├── ProductsTest.java
+│       │   │   └── RegisterTest.java
+│       │   │
+│       │   ├── api/
+│       │   │   └── RegisterTestAPI.java
+│       │   │
+│       │   └── BaseTest.java
+│       │
+│       └── resources/
+│           └── test-data/
+│               ├── cart-data.json
+│               ├── checkoutData.json
+│               ├── login-data.json
+│               ├── products-data.json
+│               ├── products-details-data.json
+│               └── register-data.json
+│
+├── EmptyFolder/
+│   └── .gitkeep
+│
+├── .gitignore
+├── groups.xml
+├── pom.xml
+└── README.md
+```
+
+### Package Responsibilities
+
+| Package | Description |
+|---|---|
+| `drivers` | WebDriver initialization and browser management |
+| `pages` | Page Object Model implementation |
+| `pages/components` | Reusable UI components |
+| `utils` | Reusable helper classes and utilities |
+| `utils/actions` | Browser, element, alert, and frame actions |
+| `utils/dataReader` | JSON, Excel, and properties readers |
+| `utils/report` | Allure reporting and attachments |
+| `utils/logs` | Logging management |
+| `apis` | API request building and execution |
+| `validation` | Assertions and verification |
+| `media` | Screenshots and screen recording |
+| `listeners` | TestNG execution listeners |
+| `tests/ui` | UI automation test cases |
+| `tests/api` | API automation test cases |
+| `test-data` | External JSON test data |
 
 ## Test Scenarios
 
@@ -111,7 +203,7 @@ The regression pipeline runs on:
 - Automated Maven test execution.
 - Headless browser execution.
 - Java 21 environment setup.
-- Automated test execution across different browsers and operating systems.
+- Cross-browser execution across different operating systems.
 - Test report artifact uploading.
 - Scheduled regression testing.
 
