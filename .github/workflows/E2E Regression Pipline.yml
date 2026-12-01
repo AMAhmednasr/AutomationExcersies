@@ -1,3 +1,4 @@
+
 name: E2E Regression
 
 # Events to trigger the pipeline
@@ -14,82 +15,65 @@ on:
   workflow_dispatch:
 
 env:
-  TARGET: '%regex[.*Test.*],com.automationexercises.tests.**'
-
+  TARGET: 'com.automationexercises.tests.**'
 jobs:
+
   Chrome_Linux:
     name: E2E Regression - Chrome Linux
     runs-on: ubuntu-latest
-
     permissions:
       checks: write
-
     steps:
-      - name: Checkout Code
+      - name: checkout Code
         uses: actions/checkout@v7
-
-      - name: Setup Java
+      - name: setup java
         uses: actions/setup-java@v6
         with:
-          distribution: zulu
+          distribution: 'zulu'
           java-version: '21'
 
-      - name: Setup Maven
+      - name: setup maven
         uses: stCarolas/setup-maven@v5
         with:
-          maven-version: 3.9.11
+            maven-version: 3.9.11
 
       - name: Running Tests
-        shell: bash
         continue-on-error: true
-        run: |
-          mvn clean test \
-            -Dtest="${TARGET}" \
-            -DexecutionType=LocalHeadless \
-            -DbrowserType=Chrome
+        run: mvn -Dtest="${TARGET}" -DexecutionType="LocalHeadless" -DbrowserType="Chrome" clean test
 
-      - name: Upload Test Results
-        if: always()
+      - name: Upload Test results
         uses: actions/upload-artifact@v7
         with:
-          name: Chrome_linux_Report
-          path: test-output/reports/*.html
-          if-no-files-found: warn
+            name: Chrome_linux_Report
+            path: "test-output/reports/*.html"
+
+
 
   Edge_windows:
-    name: E2E Regression - Edge Windows
     runs-on: windows-latest
-
     permissions:
       checks: write
-
     steps:
-      - name: Checkout Code
+      - name: checkout Code
         uses: actions/checkout@v7
-
-      - name: Setup Java
+      - name: setup java
         uses: actions/setup-java@v6
         with:
-          distribution: zulu
+          distribution: 'zulu'
           java-version: '21'
 
-      - name: Setup Maven
+      - name: setup maven
         uses: stCarolas/setup-maven@v5
         with:
           maven-version: 3.9.11
 
       - name: Running Tests
-        shell: bash
-        run: |
-          mvn clean test \
-            -Dtest="${TARGET}" \
-            -DexecutionType=LocalHeadless \
-            -DbrowserType=Edge
+        run: mvn -Dtest="${TARGET}" -DexecutionType="LocalHeadless" -DbrowserType="Edge" clean test
 
-      - name: Upload Test Results
-        if: always()
+      - name: Upload Test results
         uses: actions/upload-artifact@v7
         with:
           name: Edge_Windows_Report
-          path: test-output/reports/*.html
-          if-no-files-found: warn
+          path: "test-output/reports/*.html"
+
+
