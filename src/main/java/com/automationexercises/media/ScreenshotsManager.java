@@ -1,3 +1,4 @@
+
 package com.automationexercises.media;
 
 import com.automationexercises.utils.TimeManager;
@@ -10,51 +11,91 @@ import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public class ScreenshotsManager {
 
-    public static final String SCREEMSHOTS_PATH = "/test-output/screenshots/";
+    public static final String SCREEMSHOTS_PATH =
+            Path.of(System.getProperty("user.dir"),
+                    "test-output",
+                    "screenshots").toString();
 
-
-    static void main() {
-        LogsManager.info(SCREEMSHOTS_PATH);
+    private static Path getScreenshotsDirectory() throws Exception {
+        Path directory = Path.of(SCREEMSHOTS_PATH);
+        Files.createDirectories(directory);
+        return directory;
     }
+
+    private static String sanitizeFileName(String fileName) {
+        return fileName.replaceAll("[\\\\/:*?\"<>|]", "_")
+                .replaceAll("\\s+", "_");
+    }
+
     // Take full page screenshot
-    public static void takeFullPageScreenshot(WebDriver driver, String screenshotName) {
+    public static void takeFullPageScreenshot(
+            WebDriver driver, String screenshotName) {
+
         try {
-            // Capture screenshot using TakesScreenshot
-            File screenshotFile = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
+            Path screenshotsDirectory = getScreenshotsDirectory();
 
-            // Save screenshot to a file if needed
-            File screenshotDestination = new File(SCREEMSHOTS_PATH + screenshotName + "-" + TimeManager.getTimeStamp() + ".png");
-            FileUtils.copyFile(screenshotFile, screenshotDestination);
+            File screenshotFile =
+                    ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
 
+            String fileName = sanitizeFileName(screenshotName)
+                    + "-" + TimeManager.getTimeStamp() + ".png";
 
-            AllureAttachmentManager.attachScreenshot(screenshotName , screenshotDestination.getAbsolutePath());
+            Path screenshotDestination =
+                    screenshotsDirectory.resolve(fileName);
 
-            LogsManager.info("Capturing Screenshot Succeeded");
+            FileUtils.copyFile(screenshotFile, screenshotDestination.toFile());
+
+            AllureAttachmentManager.attachScreenshot(
+                    screenshotName,
+                    screenshotDestination.toAbsolutePath().toString()
+            );
+
+            LogsManager.info("Screenshot saved successfully: "
+                    + screenshotDestination.toAbsolutePath());
+
         } catch (Exception e) {
             LogsManager.error("Capturing Screenshot Failed: " + e.getMessage());
         }
     }
 
     // Take screenshot of a specific element
-    public static void takeElementScreenshot(WebDriver driver, By elementSelector) {
+    public static void takeElementScreenshot(
+            WebDriver driver, By elementSelector) {
+
         try {
-            // Highlight the element if needed
-            // Capture screenshot using TakesScreenshot
-            String ariaName = driver.findElement(elementSelector).getAccessibleName();
-            File screenshotFile = driver.findElement(elementSelector).getScreenshotAs(OutputType.FILE);
+            Path screenshotsDirectory = getScreenshotsDirectory();
 
-            // Save screenshot to a file if needed
-            File screenshotSrc = new File(SCREEMSHOTS_PATH + ariaName + "-" + TimeManager.getTimeStamp() + ".png");
-            FileUtils.copyFile(screenshotFile, screenshotSrc);
+            var element = driver.findElement(elementSelector);
 
-            // todo: Attach screenshot to Allure report if needed
+            String ariaName = element.getAccessibleName();
 
-            LogsManager.info("Capturing Screenshot Succeeded");
+            if (ariaName == null || ariaName.isBlank()) {
+                ariaName = "element";
+            }
+
+            File screenshotFile =
+                    element.getScreenshotAs(OutputType.FILE);
+
+            String fileName = sanitizeFileName(ariaName)
+                    + "-" + TimeManager.getTimeStamp() + ".png";
+
+            Path screenshotDestination =
+                    screenshotsDirectory.resolve(fileName);
+
+            FileUtils.copyFile(screenshotFile, screenshotDestination.toFile());
+
+            LogsManager.info("Element screenshot saved successfully: "
+                    + screenshotDestination.toAbsolutePath());
+
         } catch (Exception e) {
-            LogsManager.error("Failed to capture element screenshot: " + e.getMessage());
-        } 
+            LogsManager.error(
+                    "Failed to capture element screenshot: " + e.getMessage()
+            );
+        }
     }
 }

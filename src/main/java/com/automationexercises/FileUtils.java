@@ -12,21 +12,37 @@ import java.nio.file.StandardCopyOption;
 
 public class FileUtils {
 
-    private static final String USER_DIR =
-            System.getProperty("user.dir") + File.separator;
+    private static final Path USER_DIR =
+            Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize();
 
     private FileUtils() {
         // Private constructor to prevent instantiation
+    }
+
+    // Resolve path relative to project root
+    public static Path resolveProjectPath(String path) {
+
+        Path requestedPath = Path.of(path);
+
+        if (requestedPath.isAbsolute()) {
+            return requestedPath.normalize();
+        }
+
+        // Remove leading separators so "/test-output" is treated
+        // as a project-relative path when passed to this utility.
+        String relativePath = path.replaceFirst("^[\\\\/]+", "");
+
+        return USER_DIR.resolve(relativePath).normalize();
     }
 
     // Renaming File
     public static void renameFile(String oldName, String newName) {
 
         try {
-            Path source = new File(oldName).toPath();
+            Path source = resolveProjectPath(oldName);
 
             if (!Files.exists(source)) {
-                LogsManager.error("Source file does not exist: " + oldName);
+                LogsManager.error("Source file does not exist: " + source);
                 return;
             }
 
@@ -41,13 +57,13 @@ public class FileUtils {
                 );
 
                 LogsManager.info(
-                        "Target File Path: " + oldName,
-                        "File was renamed to " + newName
+                        "Target File Path: " + source,
+                        "File was renamed to " + destination
                 );
 
             } else {
                 LogsManager.info(
-                        "Target File Path: " + oldName,
+                        "Target File Path: " + source,
                         "Already has desired name " + newName
                 );
             }
@@ -61,12 +77,11 @@ public class FileUtils {
     public static void createDirectory(String path) {
 
         try {
-            File file = new File(USER_DIR + path);
+            Path directory = resolveProjectPath(path);
 
-            if (!file.exists()) {
-                Files.createDirectories(file.toPath());
-                LogsManager.info("Directory created: " + path);
-            }
+            Files.createDirectories(directory);
+
+            LogsManager.info("Directory created/verified: " + directory);
 
         } catch (IOException e) {
             LogsManager.error(
@@ -76,21 +91,24 @@ public class FileUtils {
     }
 
     // Force Delete
-    public static void forceDelete(File file){
+    public static void forceDelete(File file) {
         try {
             org.apache.commons.io.FileUtils.forceDelete(file);
             LogsManager.info("File deleted: " + file.getAbsolutePath());
-        }catch (Exception e){
-            LogsManager.error("Failed to delete file: " + file.getAbsolutePath(), e.getMessage());
+
+        } catch (Exception e) {
+            LogsManager.error(
+                    "Failed to delete file: " + file.getAbsolutePath(),
+                    e.getMessage()
+            );
         }
     }
-
 
     // Cleaning Directory
     public static void cleanDirectory(File file) {
 
         try {
-            org.apache.commons.io.FileUtils.deleteQuietly(file); // if file in use -> skip
+            org.apache.commons.io.FileUtils.cleanDirectory(file);
 
         } catch (Exception e) {
             LogsManager.error(
@@ -101,21 +119,22 @@ public class FileUtils {
     }
 
     // Copying Directory
-
     public static void copyDirectory(File sourcePath, File destinationPath) {
+
         try {
-            File srcDir = sourcePath.isAbsolute()
-                    ? sourcePath
-                    : new File(USER_DIR, sourcePath.getPath());
+            Path srcDir = sourcePath.toPath().isAbsolute()
+                    ? sourcePath.toPath()
+                    : resolveProjectPath(sourcePath.getPath());
 
-            File destDir = destinationPath.isAbsolute()
-                    ? destinationPath
-                    : new File(USER_DIR, destinationPath.getPath());
+            Path destDir = destinationPath.toPath().isAbsolute()
+                    ? destinationPath.toPath()
+                    : resolveProjectPath(destinationPath.getPath());
 
-            if (srcDir.exists() && srcDir.isDirectory()) {
+            if (Files.exists(srcDir) && Files.isDirectory(srcDir)) {
 
                 org.apache.commons.io.FileUtils.copyDirectory(
-                        srcDir, destDir
+                        srcDir.toFile(),
+                        destDir.toFile()
                 );
 
                 LogsManager.info(
@@ -125,7 +144,7 @@ public class FileUtils {
 
             } else {
                 LogsManager.warn(
-                        "History directory does not exist: " + srcDir
+                        "Source directory does not exist: " + srcDir
                 );
             }
 
@@ -154,22 +173,20 @@ public class FileUtils {
         }
     }
 
-    //Check if the file exists
+    // Check if the file exists in downloads directory
     public static boolean isFileExists(String fileName) {
 
-        String downloadPath = System.getProperty("user.dir")
-                + File.separator + "src"
-                + File.separator + "test"
-                + File.separator + "resources"
-                + File.separator + "downloads";
+        Path downloadDirectory = resolveProjectPath(
+                "src/test/resources/downloads"
+        );
 
-        File file = new File(downloadPath, fileName);
+        Path file = downloadDirectory.resolve(fileName);
 
-        LogsManager.info("Download Directory: " + downloadPath);
+        LogsManager.info("Download Directory: " + downloadDirectory);
         LogsManager.info("File Name: " + fileName);
-        LogsManager.info("Absolute Path: " + file.getAbsolutePath());
-        LogsManager.info("File Exists: " + file.exists());
+        LogsManager.info("Absolute Path: " + file.toAbsolutePath());
+        LogsManager.info("File Exists: " + Files.exists(file));
 
-        return file.exists() && file.isFile();
+        return Files.exists(file) && Files.isRegularFile(file);
     }
 }
