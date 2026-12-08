@@ -48,7 +48,7 @@ jobs:
             name: Chrome_linux_Report
             path: "test-output/reports/*.html"
 
-#Start Pipline
+#Start Piplineo
 
   Edge_windows:
     runs-on: windows-latest
